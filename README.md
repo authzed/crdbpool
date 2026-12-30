@@ -38,7 +38,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/authzed/crdbpool"
+	crdbpool "github.com/authzed/crdbpool/pkg"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/sync/errgroup"
@@ -58,7 +58,7 @@ func main() {
 	}
 
 	// Wrap the pgxpool with node-aware retry logic
-	maxRetries := 10
+	maxRetries := uint8(10)
 	connectRate := 100 * time.Millisecond
 	pool, err := crdbpool.NewRetryPool(context.TODO(), "pool", config, healthChecker, maxRetries, connectRate)
 	if err != nil {
@@ -70,7 +70,7 @@ func main() {
 
 	// Start balancing connections and discovering nodes
 	g, ctx := errgroup.WithContext(ctx)
-	balancer := pool.NewNodeConnectionBalancer(pool, healthChecker, 5*time.Second)
+	balancer := crdbpool.NewNodeConnectionBalancer(pool, healthChecker, 5*time.Second)
 	g.Go(func() error {
 		balancer.Prune(ctx)
 		return nil
